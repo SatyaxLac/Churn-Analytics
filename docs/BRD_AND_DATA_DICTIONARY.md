@@ -1,39 +1,44 @@
 # Business Requirements Document (BRD) & Data Dictionary
 
-## 1. Business Problem Statement
-Telecom subscription businesses face high customer acquisition costs (CAC) and recurring revenue erosion from voluntary customer churn. In this portfolio of **6,418 customers**, **1,732 customers (27.0%)** have churned, representing **$126,613.10 in lost Monthly Recurring Revenue (MRR)** (~**$1.52M annualized**) and **$2,657,092.80 in historical charges** among churned accounts.
+## 1. Business Problem Statement & Background
+Telecom subscription businesses experience compounding revenue erosion when high-ARPU customers churn voluntarily. Across this **6,418-customer portfolio**, **1,732 customers (`26.99%`)** have churned, representing **`$126,752.10` in lost Monthly Recurring Revenue (MRR)** (**`$1,521,025.20` annualized**, clean non-negative billing basis; `$126,613.10` uncleaned raw sum) and **`$3,411,960.58` in historical total revenue** (`$2,657,092.80` in base `Total_Charges`). Churned subscribers billed an average of **`$74.34/mo`** versus **`$63.03/mo`** for retained accounts.
 
 The objective of this analytics engagement is to:
 1. Establish a **single source of truth** reconciling SQL, Python, and Power BI KPIs.
-2. Quantify the **true structural drivers** of churn using statistical effect sizes rather than surface-level visual volume shares.
-3. Build a **leak-free predictive churn model** calibrated to **net retention ROI** rather than raw accuracy alone.
-4. Operationalize an **active customer risk watchlist** (`Stayed` + `Joined`, `n = 4,686`) for targeted retention outreach.
+2. Quantify the **true structural drivers** of churn using statistical effect sizes (Chi-square & Cramér's V) rather than volume-share illusions.
+3. Build **calibrated, leak-free predictive churn pipelines** tuned to **net retention ROI** across both mature (`Stayed`) and newly acquired (`Joined`) cohorts.
+4. Operationalize an **active customer risk watchlist** (`n = 4,686`) paired with testable campaign recommendations.
 
 ---
 
-## 2. Stakeholders & Success Metrics
-| Stakeholder | Primary Need | Key Deliverable |
+## 2. Target Stakeholders & Illustrative Requirements
+> *Note: This repository analyzes a standalone benchmark telecom dataset without a live client SOW. Stakeholder roles below represent the intended enterprise audience and functional requirements.*
+
+| Target Stakeholder | Illustrative Decision Requirement | Key Deliverable |
 | :--- | :--- | :--- |
-| **VP of Retention / CRM** | Identify high-risk active cohorts & optimize campaign spend | Active Risk Watchlist (`reports/active_customer_risk_scores.csv`) + ROI threshold curve |
-| **Product & Network Ops** | Understand service-level dissatisfaction (e.g., Fiber Optic, add-ons) | Cramér's V driver ranking + Churn Reason Pareto analysis |
-| **Executive Leadership / BI** | Reliable headline KPIs, regional hotspots, and revenue-at-risk | Reconciled SQL KPIs + Power BI Summary Dashboard |
-| **Data / QA Engineering** | Reproducible, leak-free pipelines with automated quality gates | Modular `src/` package + `pytest` QA suite |
+| **Retention / CRM Lead** | Segment active base into risk tiers (`Critical`, `High`, `Medium`, `Low`) and calibrate campaign threshold to net ROI | [`reports/active_customer_risk_scores.csv`](../reports/active_customer_risk_scores.csv) + ROI Sensitivity Table |
+| **Product & Pricing Team** | Evaluate contract lock-in impact, Fiber Optic attrition, protection add-on stickiness, and `Deal 5` performance | Cramér's V driver ranking + `Value_Deal x Contract` cross-tab |
+| **Regional Commercial Ops** | Diagnose high-churn states (`Jammu & Kashmir` `57.19%` where `72.68%` of churn cites competitor offers) | [`sql/02_churn_kpi_and_segmentation.sql`](../sql/02_churn_kpi_and_segmentation.sql) |
+| **Executive Leadership / BI** | Track headline KPIs, demographic/payment splits, and MRR at risk | [`dashboards/Churn_Analytics_Dashboard.pbix`](../dashboards/Churn_Analytics_Dashboard.pbix) |
+| **Data / QA Engineering** | Enforce schema invariants, anomaly isolation, leak-free preprocessing, and SQL-to-BI reconciliation | `src/` modules + `tests/` (`pytest`) + CI workflow |
 
 ---
 
-## 3. Scope & Analytical Definitions
-- **Portfolio Base (`n = 6,418`)**:
-  - `Stayed`: 4,275 (66.61%)
-  - `Churned`: 1,732 (26.99% overall; 28.83% among mature `Stayed + Churned` base)
-  - `Joined`: 411 (6.40%) — recently acquired customers (avg `Total_Charges` = $79.10 vs. $2,794.35 for `Stayed`). Excluded from supervised binary classifier training to prevent immature outcome bias, then **scored out-of-sample** for early-warning onboarding interventions.
-- **Data Quality Rules**:
-  - **Conditional Nulls**: `Multiple_Lines` is null *only* when `Phone_Service = 'No'` (`n = 622`); the 9 internet add-on columns are null *only* when `Internet_Service = 'No'` (`n = 1,390`). Imputed deterministically as `'No Service'`.
-  - **Negative `Monthly_Charge` Anomaly (`n = 107`)**: Values range from `-$10.00` to `-$1.00`. Preserved in raw data, flagged via `Is_Negative_Monthly_Charge = 1`, and set to `NaN` in `Monthly_Charge_Clean` (imputed by training median inside the ML pipeline and zero-floored in MRR sums).
-  - **Accounting Identity**: `Total_Revenue = Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges` holds across all 6,418 records (`max diff < 1e-6`).
+## 3. Scope, Analytical Definitions & Assumptions
+- **Portfolio Base (`n = 6,418`):**
+  - `Stayed`: `4,275` (`66.61%`)
+  - `Churned`: `1,732` (`26.99%` overall; `28.83%` among mature `Stayed + Churned` base)
+  - `Joined`: `411` (`6.40%`) — newly acquired accounts (`$79.10` avg `Total_Charges`, `1.00` median `Implied_Billing_Months` vs. `42.55` for `Stayed`). Excluded from supervised training to avoid immature outcome bias, then scored out-of-sample via a dedicated **Onboarding Structural Pipeline** excluding cumulative lifetime billing features.
+- **Data Quality Rules:**
+  - **Conditional Nulls:** `Multiple_Lines` is null *only* when `Phone_Service = 'No'` (`n = 622`); the 9 internet add-on columns are null *only* when `Internet_Service = 'No'` (`n = 1,390`). Imputed deterministically as `'No Service'`.
+  - **Negative `Monthly_Charge` Anomaly (`n = 107`):** Values range from `-$10.00` to `-$1.00`. Preserved in raw data, flagged via `Is_Negative_Monthly_Charge = 1`, and set to `NaN` in `Monthly_Charge_Clean` (imputed by training median inside ML pipelines and zero-floored in MRR sums).
+  - **Accounting Identity:** `Total_Revenue = Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges` holds across all `6,418` records (`max diff = 1.82e-12`).
+- **Explicit Business Assumptions (Used Only in ROI Scenario Modeling):**
+  - Baseline assumptions (`$25` outreach cost, `30%` save rate, `6-month` retained horizon) are illustrative scenario inputs, **not** observed historical campaign results, and are sensitivity-tested across `$15–$40` offer costs and `15%–40%` save rates.
 
 ---
 
-## 4. Data Dictionary (32 Raw Columns + Engineered Features)
+## 4. Data Dictionary (32 Raw Columns + 6 Engineered Features)
 
 | Column Name | Type | Nullable (Raw) | Business Definition & QA Handling |
 | :--- | :--- | :--- | :--- |
@@ -43,7 +48,7 @@ The objective of this analytics engagement is to:
 | `Married` | Categorical | No | Marital status (`Yes` / `No`). |
 | `State` | Categorical | No | Indian state/UT (22 unique values). |
 | `Number_of_Referrals` | Integer | No | Count of customer referrals made (0–15). |
-| `Tenure_in_Months` | Integer | No | Customer tenure attribute (1–36 months). Binned into `Tenure_Group`. |
+| `Tenure_in_Months` | Integer | No | Synthetic tenure attribute (1–36 months; flat across statuses). Binned into `Tenure_Group`. |
 | `Value_Deal` | Categorical | Yes (3,548) | Promotional offer tier (`Deal 1`–`Deal 5`). Null imputed as `'No Deal'`. |
 | `Phone_Service` | Categorical | No | Active landline/phone subscription (`Yes` / `No`). |
 | `Multiple_Lines` | Categorical | Yes (622) | Multi-line subscription. Null when `Phone_Service = 'No'` -> `'No Service'`. |
