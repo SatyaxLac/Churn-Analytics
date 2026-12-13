@@ -1,0 +1,515 @@
+{
+  "executive_kpis": {
+    "total_customers": 6418,
+    "new_joiners": 411,
+    "total_stayed": 4275,
+    "total_churned": 1732,
+    "overall_churn_rate_pct": 26.99,
+    "mature_base_churn_rate_pct": 28.83,
+    "churned_mrr_usd": 126752.1,
+    "churned_arr_usd": 1521025.2,
+    "active_mrr_usd": 282362.0,
+    "churned_historical_revenue_usd": 3411960.58,
+    "total_portfolio_revenue_usd": 19471390.41,
+    "avg_monthly_charge_churned": 74.34,
+    "avg_monthly_charge_stayed": 63.03,
+    "avg_monthly_charge_joined": 43.38
+  },
+  "active_high_risk_cohort": {
+    "definition": "Active (Stayed/Joined) & Month-to-Month & Fiber Optic & No Online Security & No Premium Support",
+    "customer_count": 410,
+    "monthly_revenue_at_risk_usd": 34160.45,
+    "annualized_revenue_at_risk_usd": 409925.4
+  },
+  "driver_significance_cramers_v": [
+    {
+      "feature": "Contract",
+      "chi2_statistic": 1561.13,
+      "p_value": 0.0,
+      "dof": 2,
+      "cramers_v": 0.5095,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Online_Security",
+      "chi2_statistic": 795.62,
+      "p_value": 1.7113464334700085e-173,
+      "dof": 2,
+      "cramers_v": 0.3635,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Premium_Support",
+      "chi2_statistic": 765.69,
+      "p_value": 5.4148664164061464e-167,
+      "dof": 2,
+      "cramers_v": 0.3566,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Value_Deal",
+      "chi2_statistic": 653.82,
+      "p_value": 4.7290928276361365e-139,
+      "dof": 5,
+      "cramers_v": 0.3287,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Online_Backup",
+      "chi2_statistic": 546.15,
+      "p_value": 2.535856187050024e-119,
+      "dof": 2,
+      "cramers_v": 0.301,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Device_Protection_Plan",
+      "chi2_statistic": 528.79,
+      "p_value": 1.4944106934212105e-115,
+      "dof": 2,
+      "cramers_v": 0.2962,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Internet_Type",
+      "chi2_statistic": 523.2,
+      "p_value": 4.4694075922393616e-113,
+      "dof": 3,
+      "cramers_v": 0.2943,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Payment_Method",
+      "chi2_statistic": 295.01,
+      "p_value": 8.68838534050379e-65,
+      "dof": 2,
+      "cramers_v": 0.2209,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Paperless_Billing",
+      "chi2_statistic": 210.67,
+      "p_value": 9.793336482381626e-48,
+      "dof": 1,
+      "cramers_v": 0.1868,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "State",
+      "chi2_statistic": 170.44,
+      "p_value": 2.120590153512088e-25,
+      "dof": 21,
+      "cramers_v": 0.1577,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Age_Group",
+      "chi2_statistic": 43.66,
+      "p_value": 1.781767280055037e-09,
+      "dof": 3,
+      "cramers_v": 0.0823,
+      "statistically_significant_0_01": true
+    },
+    {
+      "feature": "Gender",
+      "chi2_statistic": 1.52,
+      "p_value": 0.21781004766011505,
+      "dof": 1,
+      "cramers_v": 0.0093,
+      "statistically_significant_0_01": false
+    },
+    {
+      "feature": "Tenure_Group",
+      "chi2_statistic": 1.0,
+      "p_value": 0.909336513672534,
+      "dof": 4,
+      "cramers_v": 0.0,
+      "statistically_significant_0_01": false
+    }
+  ],
+  "segments": {
+    "contract": [
+      {
+        "segment": "Month-to-Month",
+        "total_customers": 3286,
+        "churned_customers": 1529,
+        "churn_rate_pct": 46.53,
+        "share_of_churn_pct": 88.28,
+        "churned_mrr": 109539.45
+      },
+      {
+        "segment": "One Year",
+        "total_customers": 1413,
+        "churned_customers": 156,
+        "churn_rate_pct": 11.04,
+        "share_of_churn_pct": 9.01,
+        "churned_mrr": 13142.85
+      },
+      {
+        "segment": "Two Year",
+        "total_customers": 1719,
+        "churned_customers": 47,
+        "churn_rate_pct": 2.73,
+        "share_of_churn_pct": 2.71,
+        "churned_mrr": 4069.8
+      }
+    ],
+    "internet_type": [
+      {
+        "segment": "Fiber Optic",
+        "total_customers": 2764,
+        "churned_customers": 1136,
+        "churn_rate_pct": 41.1,
+        "share_of_churn_pct": 65.59,
+        "churned_mrr": 98852.45
+      },
+      {
+        "segment": "Cable",
+        "total_customers": 762,
+        "churned_customers": 196,
+        "churn_rate_pct": 25.72,
+        "share_of_churn_pct": 11.32,
+        "churned_mrr": 11762.85
+      },
+      {
+        "segment": "DSL",
+        "total_customers": 1502,
+        "churned_customers": 291,
+        "churn_rate_pct": 19.37,
+        "share_of_churn_pct": 16.8,
+        "churned_mrr": 13975.4
+      },
+      {
+        "segment": "No Service",
+        "total_customers": 1390,
+        "churned_customers": 109,
+        "churn_rate_pct": 7.84,
+        "share_of_churn_pct": 6.29,
+        "churned_mrr": 2161.4
+      }
+    ],
+    "online_security": [
+      {
+        "segment": "No",
+        "total_customers": 3204,
+        "churned_customers": 1357,
+        "churn_rate_pct": 42.35,
+        "share_of_churn_pct": 78.35,
+        "churned_mrr": 103223.95
+      },
+      {
+        "segment": "Yes",
+        "total_customers": 1824,
+        "churned_customers": 266,
+        "churn_rate_pct": 14.58,
+        "share_of_churn_pct": 15.36,
+        "churned_mrr": 21366.75
+      },
+      {
+        "segment": "No Service",
+        "total_customers": 1390,
+        "churned_customers": 109,
+        "churn_rate_pct": 7.84,
+        "share_of_churn_pct": 6.29,
+        "churned_mrr": 2161.4
+      }
+    ],
+    "premium_support": [
+      {
+        "segment": "No",
+        "total_customers": 3172,
+        "churned_customers": 1337,
+        "churn_rate_pct": 42.15,
+        "share_of_churn_pct": 77.19,
+        "churned_mrr": 100680.85
+      },
+      {
+        "segment": "Yes",
+        "total_customers": 1856,
+        "churned_customers": 286,
+        "churn_rate_pct": 15.41,
+        "share_of_churn_pct": 16.51,
+        "churned_mrr": 23909.85
+      },
+      {
+        "segment": "No Service",
+        "total_customers": 1390,
+        "churned_customers": 109,
+        "churn_rate_pct": 7.84,
+        "share_of_churn_pct": 6.29,
+        "churned_mrr": 2161.4
+      }
+    ],
+    "payment_method": [
+      {
+        "segment": "Mailed Check",
+        "total_customers": 349,
+        "churned_customers": 132,
+        "churn_rate_pct": 37.82,
+        "share_of_churn_pct": 7.62,
+        "churned_mrr": 6976.4
+      },
+      {
+        "segment": "Bank Withdrawal",
+        "total_customers": 3575,
+        "churned_customers": 1231,
+        "churn_rate_pct": 34.43,
+        "share_of_churn_pct": 71.07,
+        "churned_mrr": 95325.65
+      },
+      {
+        "segment": "Credit Card",
+        "total_customers": 2494,
+        "churned_customers": 369,
+        "churn_rate_pct": 14.8,
+        "share_of_churn_pct": 21.3,
+        "churned_mrr": 24450.05
+      }
+    ],
+    "value_deal": [
+      {
+        "segment": "Deal 5",
+        "total_customers": 738,
+        "churned_customers": 397,
+        "churn_rate_pct": 53.79,
+        "share_of_churn_pct": 22.92,
+        "churned_mrr": 24676.0
+      },
+      {
+        "segment": "No Deal",
+        "total_customers": 3548,
+        "churned_customers": 973,
+        "churn_rate_pct": 27.42,
+        "share_of_churn_pct": 56.18,
+        "churned_mrr": 72207.5
+      },
+      {
+        "segment": "Deal 4",
+        "total_customers": 540,
+        "churned_customers": 147,
+        "churn_rate_pct": 27.22,
+        "share_of_churn_pct": 8.49,
+        "churned_mrr": 11039.95
+      },
+      {
+        "segment": "Deal 3",
+        "total_customers": 365,
+        "churned_customers": 82,
+        "churn_rate_pct": 22.47,
+        "share_of_churn_pct": 4.73,
+        "churned_mrr": 6832.65
+      },
+      {
+        "segment": "Deal 2",
+        "total_customers": 758,
+        "churned_customers": 98,
+        "churn_rate_pct": 12.93,
+        "share_of_churn_pct": 5.66,
+        "churned_mrr": 8497.0
+      },
+      {
+        "segment": "Deal 1",
+        "total_customers": 469,
+        "churned_customers": 35,
+        "churn_rate_pct": 7.46,
+        "share_of_churn_pct": 2.02,
+        "churned_mrr": 3499.0
+      }
+    ],
+    "age_group": [
+      {
+        "segment": ">50",
+        "total_customers": 2729,
+        "churned_customers": 861,
+        "churn_rate_pct": 31.55,
+        "share_of_churn_pct": 49.71,
+        "churned_mrr": 65165.45
+      },
+      {
+        "segment": "35-50",
+        "total_customers": 1786,
+        "churned_customers": 423,
+        "churn_rate_pct": 23.68,
+        "share_of_churn_pct": 24.42,
+        "churned_mrr": 30049.35
+      },
+      {
+        "segment": "20-35",
+        "total_customers": 1786,
+        "churned_customers": 421,
+        "churn_rate_pct": 23.57,
+        "share_of_churn_pct": 24.31,
+        "churned_mrr": 29446.05
+      },
+      {
+        "segment": "<20",
+        "total_customers": 117,
+        "churned_customers": 27,
+        "churn_rate_pct": 23.08,
+        "share_of_churn_pct": 1.56,
+        "churned_mrr": 2091.25
+      }
+    ],
+    "tenure_group": [
+      {
+        "segment": ">= 24 Months",
+        "total_customers": 2087,
+        "churned_customers": 574,
+        "churn_rate_pct": 27.5,
+        "share_of_churn_pct": 33.14,
+        "churned_mrr": 42123.3
+      },
+      {
+        "segment": "18-24 Months",
+        "total_customers": 980,
+        "churned_customers": 267,
+        "churn_rate_pct": 27.24,
+        "share_of_churn_pct": 15.42,
+        "churned_mrr": 19141.95
+      },
+      {
+        "segment": "6-12 Months",
+        "total_customers": 1296,
+        "churned_customers": 352,
+        "churn_rate_pct": 27.16,
+        "share_of_churn_pct": 20.32,
+        "churned_mrr": 26157.15
+      },
+      {
+        "segment": "< 6 Months",
+        "total_customers": 1058,
+        "churned_customers": 279,
+        "churn_rate_pct": 26.37,
+        "share_of_churn_pct": 16.11,
+        "churned_mrr": 20536.1
+      },
+      {
+        "segment": "12-18 Months",
+        "total_customers": 997,
+        "churned_customers": 260,
+        "churn_rate_pct": 26.08,
+        "share_of_churn_pct": 15.01,
+        "churned_mrr": 18793.6
+      }
+    ],
+    "gender": [
+      {
+        "segment": "Female",
+        "total_customers": 4048,
+        "churned_customers": 1111,
+        "churn_rate_pct": 27.45,
+        "share_of_churn_pct": 64.15,
+        "churned_mrr": 82925.2
+      },
+      {
+        "segment": "Male",
+        "total_customers": 2370,
+        "churned_customers": 621,
+        "churn_rate_pct": 26.2,
+        "share_of_churn_pct": 35.85,
+        "churned_mrr": 43826.9
+      }
+    ],
+    "top_10_states": [
+      {
+        "segment": "Jammu & Kashmir",
+        "total_customers": 320,
+        "churned_customers": 183,
+        "churn_rate_pct": 57.19,
+        "share_of_churn_pct": 10.57,
+        "churned_mrr": 13335.55
+      },
+      {
+        "segment": "Assam",
+        "total_customers": 139,
+        "churned_customers": 53,
+        "churn_rate_pct": 38.13,
+        "share_of_churn_pct": 3.06,
+        "churned_mrr": 3885.0
+      },
+      {
+        "segment": "Jharkhand",
+        "total_customers": 113,
+        "churned_customers": 39,
+        "churn_rate_pct": 34.51,
+        "share_of_churn_pct": 2.25,
+        "churned_mrr": 2614.75
+      },
+      {
+        "segment": "Chhattisgarh",
+        "total_customers": 59,
+        "churned_customers": 18,
+        "churn_rate_pct": 30.51,
+        "share_of_churn_pct": 1.04,
+        "churned_mrr": 1343.95
+      },
+      {
+        "segment": "Delhi",
+        "total_customers": 127,
+        "churned_customers": 38,
+        "churn_rate_pct": 29.92,
+        "share_of_churn_pct": 2.19,
+        "churned_mrr": 3019.8
+      },
+      {
+        "segment": "Odisha",
+        "total_customers": 152,
+        "churned_customers": 44,
+        "churn_rate_pct": 28.95,
+        "share_of_churn_pct": 2.54,
+        "churned_mrr": 3495.85
+      },
+      {
+        "segment": "Kerala",
+        "total_customers": 200,
+        "churned_customers": 55,
+        "churn_rate_pct": 27.5,
+        "share_of_churn_pct": 3.18,
+        "churned_mrr": 3688.05
+      },
+      {
+        "segment": "Rajasthan",
+        "total_customers": 259,
+        "churned_customers": 70,
+        "churn_rate_pct": 27.03,
+        "share_of_churn_pct": 4.04,
+        "churned_mrr": 5226.55
+      },
+      {
+        "segment": "Puducherry",
+        "total_customers": 41,
+        "churned_customers": 11,
+        "churn_rate_pct": 26.83,
+        "share_of_churn_pct": 0.64,
+        "churned_mrr": 925.5
+      },
+      {
+        "segment": "Haryana",
+        "total_customers": 398,
+        "churned_customers": 104,
+        "churn_rate_pct": 26.13,
+        "share_of_churn_pct": 6.0,
+        "churned_mrr": 7608.7
+      }
+    ]
+  },
+  "top_churn_categories": {
+    "Competitor": 761,
+    "Attitude": 301,
+    "Dissatisfaction": 300,
+    "Price": 196,
+    "Other": 174
+  },
+  "top_10_churn_reasons": {
+    "Competitor had better devices": 289,
+    "Competitor made better offer": 274,
+    "Attitude of support person": 208,
+    "Don't know": 124,
+    "Competitor offered more data": 106,
+    "Attitude of service provider": 93,
+    "Competitor offered higher download speeds": 92,
+    "Price too high": 72,
+    "Product dissatisfaction": 71,
+    "Network reliability": 66
+  }
+}
