@@ -1,12 +1,13 @@
 # Customer Churn Analytics & Retention ROI — End-to-End SQL, Python, ML & Power BI
 
+[![QA Checks](https://github.com/SatyaxLac/Churn-Analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/SatyaxLac/Churn-Analytics/actions/workflows/ci.yml)
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![SQLite / ANSI SQL](https://img.shields.io/badge/SQL-Audit%20%26%20KPIs-003B57?logo=sqlite&logoColor=white)](sql/)
-[![scikit-learn & XGBoost](https://img.shields.io/badge/ML-XGBoost%20%7C%20sklearn-F7931E)](src/train_model.py)
+[![scikit-learn & XGBoost](https://img.shields.io/badge/ML-Calibrated%20XGBoost-F7931E)](src/train_model.py)
 [![Power BI](https://img.shields.io/badge/BI-Power%20BI-F2C811?logo=powerbi&logoColor=black)](dashboards/Churn_Analytics_Dashboard.pbix)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An end-to-end **Business Analytics, Data Engineering, and Predictive Modeling** solution analyzing **6,418 telecom customer accounts** to quantify churn revenue exposure, isolate statistically significant attrition drivers, predict customer churn without data leakage, and prioritize active high-risk customers for ROI-positive retention campaigns.
+An end-to-end **Business Analytics, Data Engineering, and Predictive Modeling** solution analyzing **6,418 telecom customer accounts** to quantify churn revenue exposure, isolate statistically significant attrition drivers, predict churn with calibrated dual-cohort ML pipelines, and prioritize active high-risk customers for ROI-positive retention campaigns.
 
 ---
 
@@ -18,8 +19,9 @@ An end-to-end **Business Analytics, Data Engineering, and Predictive Modeling** 
 | **Overall Churn Rate** | **26.99%** | Reconciles directly with Power BI (`27.0%`); mature-base rate (`Stayed + Churned`) is **28.83%** |
 | **Churned Monthly Recurring Revenue** | **$126,752.10 / mo** | **$1,521,025.20 annualized MRR lost** (clean non-negative billing basis) |
 | **Active High-Risk Cohort** | **410 customers** | Active (`Stayed/Joined`) Month-to-Month + Fiber Optic + No Security + No Support (**$34,160.45 MRR / $409.9K ARR**) |
-| **Best Churn Model (XGBoost)** | **0.9040 CV ROC-AUC** | Test ROC-AUC **0.8897**, PR-AUC **0.8162**, Recall **88.76%** at ROI-optimal threshold (`0.25`) |
-| **Active Watchlist (Critical + High Risk)** | **903 customers** | `541` Critical (`>=70%`) + `362` High (`50–69%`) representing **$57,810.40/mo** MRR (`$256.7K` 6M expected risk) |
+| **Best Churn Model (Calibrated XGBoost)** | **0.8931 Test ROC-AUC** | Test Accuracy **85.02%**, Precision **80.59%**, PR-AUC **0.8216**, Brier **0.1099** (`0.9040` CV ROC-AUC) |
+| **ROI-Calibrated Targeting (`Thr = 0.20`)** | **86.74% Test Recall** | Raises 6-month test-cohort net retention value to **$28,086.18** (`+$5,003.64` vs. `0.50` cutoff) |
+| **Active Watchlist (Critical + High Risk)** | **357 customers** | `84` Critical (`>=70%`) + `273` High (`50–69%`) representing **$24,416.50/mo** MRR (`$91,883.89` 6M expected risk) |
 
 ---
 
@@ -27,7 +29,7 @@ An end-to-end **Business Analytics, Data Engineering, and Predictive Modeling** 
 
 ![Power BI Churn Analytics Dashboard](dashboards/churn_dashboard_preview.png)
 
-> All headline KPIs (`6,418` Total Customers, `411` New Joiners, `1,732` Total Churn, `27.0%` Churn Rate) and dimensional splits are independently verified by [`sql/02_churn_kpi_and_segmentation.sql`](sql/02_churn_kpi_and_segmentation.sql) and [`tests/test_sql_kpis.py`](tests/test_sql_kpis.py). See [`docs/POWER_BI_NOTES.md`](docs/POWER_BI_NOTES.md) for DAX measures and UX review notes.
+> All headline KPIs (`6,418` Total Customers, `411` New Joiners, `1,732` Total Churn, `27.0%` Churn Rate) and dimensional splits—including `Age_Group` (`20–34`: `23.5%`, `35–49`: `24.0%`, `>=50`: `31.0%`) and `Tenure_Group` (`26.1%–27.5%`)—are independently verified by [`sql/02_churn_kpi_and_segmentation.sql`](sql/02_churn_kpi_and_segmentation.sql) and [`tests/test_sql_kpis.py`](tests/test_sql_kpis.py). See [`docs/POWER_BI_NOTES.md`](docs/POWER_BI_NOTES.md) for DAX measures and visual v2 UX review notes.
 
 ---
 
@@ -37,20 +39,21 @@ An end-to-end **Business Analytics, Data Engineering, and Predictive Modeling** 
 data/raw/customer_churn_dataset.csv (6,418 rows x 32 cols)
    │
    ▼  src/data_cleaning.py
-   ├── Schema & accounting identity checks (Total_Revenue diff < 1e-6)
+   ├── Schema & accounting identity checks (Total_Revenue diff = 0.0 / < 1e-6)
    ├── Conditional service imputation ('No Service' / 'No Deal')
    ├── Billing anomaly isolation (107 negative Monthly_Charge rows flagged)
+   ├── Diagnostic Implied_Billing_Months = Total_Charges / Monthly_Charge_Clean
    └── Outputs: data/processed/churn_cleaned.csv + churn_analytics.db
          │
          ├──► sql/01_data_quality_audit.sql & 02_churn_kpi_and_segmentation.sql
-         │       └── Reconciles Power BI KPIs & surfaces active retention watchlist
+         │       └── CTEs + Window Functions reconciling Power BI KPIs
          │
          ├──► src/kpi_analysis.py & notebooks/01_exploratory_data_analysis.ipynb
          │       └── Chi-square + Cramér's V effect sizes, revenue exposure & charts
          │
          └──► src/train_model.py & src/predict.py & notebooks/02_churn_prediction_modeling.ipynb
-                 ├── Leak-free Pipeline + ColumnTransformer (5-Fold Stratified CV)
-                 ├── ROI-optimal threshold tuning (0.25) & permutation importance
+                 ├── Calibrated Mature Pipeline (Stayed) + Structural Onboarding Pipeline (Joined)
+                 ├── ROI-optimal threshold tuning (0.20) & 3x4 sensitivity matrix
                  └── Scored active watchlist: reports/active_customer_risk_scores.csv
 ```
 
@@ -65,38 +68,45 @@ data/raw/customer_churn_dataset.csv (6,418 rows x 32 cols)
    - `Month-to-Month` accounts churn at **46.53%** (`1,529 / 3,286`), accounting for **88.28% of all churn** (`$109,539.45/mo` lost MRR), compared to `One Year` (**11.04%**) and `Two Year` (**2.73%**).
 2. **Protection & Support Add-Ons Cut Churn by ~65% (Cramér's V = `0.3635` & `0.3566`):**
    - Internet subscribers without `Online_Security` churn at **42.35%** vs. **14.58%** with it. Similarly, customers without `Premium_Support` churn at **42.15%** vs. **15.41%** with it.
-3. **Fiber Optic & Promotional `Deal 5` Friction:**
+3. **Fiber Optic & `Deal 5` Contract Confounding:**
    - `Fiber Optic` users churn at **41.10%** (`1,136` churns, **65.59%** of total churn; `$98,852.45/mo` lost MRR) vs. `DSL` (**19.37%**) and `Cable` (**25.72%**).
-   - `Value_Deal = 'Deal 5'` exhibits a **53.79%** churn rate (`397 / 738`), compared to `Deal 1` (**7.46%**) and `Deal 2` (**12.93%**).
-4. **Payment Friction & Regional Hotspots:**
+   - `Value_Deal = 'Deal 5'` exhibits a **53.79%** churn rate (`397 / 738`), driven largely by contract mix: **90.0%** of `Deal 5` accounts (`664 / 738`) are `Month-to-Month` (including `143` new `Joined` accounts), whereas `Deal 1` is **78.3%** `Two Year` (`7.46%` churn).
+4. **Payment Friction, Age & Regional Hotspots:**
    - `Mailed Check` (**37.82%**) and `Bank Withdrawal` (**34.43%**) churn at >2.3x the rate of `Credit Card` auto-pay (**14.80%**).
+   - Customers aged **`>=50`** (`n = 2,838`) churn at **31.04%** vs. **23.54%–24.02%** for ages `20–49`.
    - Among states with `n >= 30`, `Jammu & Kashmir` (**57.19%**, `183 / 320`), `Assam` (**38.13%**), and `Jharkhand` (**34.51%**) show severe localized attrition.
-5. **Two Classic Analytical Myths Disproved:**
-   - **Tenure Myth:** Churn is flat across all tenure brackets (**26.08%–27.50%**, Cramér's V = `0.000`, $p = 0.909$), with `>= 24 Months` slightly highest at **27.50%**. Retention programs must target behavioral & contract triggers across all tenures, not only `< 12 Month` cohorts.
-   - **Gender Share vs. Rate:** Females represent **64.15%** of total churn volume only because they are **63.07%** of the customer base; true churn rates are nearly identical (**27.45%** Female vs. **26.20%** Male, $p = 0.218$).
+5. **Dataset Nuances & Myth-Busting:**
+   - **Synthetic `Tenure_in_Months` vs. Actual Billed Tenure:** `Tenure_in_Months` (1–36) is nearly uniform across `Stayed`, `Churned`, and `Joined` (`26.08%–27.50%` churn, Cramér's V = `0.000`, $p = 0.909$). However, `Implied_Billing_Months = Total_Charges / Monthly_Charge_Clean` reveals true cumulative tenure separation: median **`42.55`** billed months (`Stayed`), **`9.83`** (`Churned`), and **`1.00`** (`Joined`).
+   - **Gender Share vs. Rate:** Females represent **64.15%** of total churn volume solely because they are **63.07%** of the base; true churn rates are nearly identical (**27.45%** Female vs. **26.20%** Male, $p = 0.218$).
 
 ![Contract and Security Churn](reports/figures/02_contract_and_security_churn.png)
 
 ---
 
-## Predictive Modeling & Retention ROI
+## Predictive Modeling, Calibration & Retention ROI
 
-### Leak-Free Pipeline Design
-- **Training Cohort:** `6,007` mature accounts (`Stayed` vs. `Churned`; `80/20` stratified split = `4,805` train / `1,202` test). The `411` `Joined` accounts (avg `Total_Charges` = `$79.10`) are excluded from training to avoid immature outcome bias and scored out-of-sample.
-- **Zero Leakage:** Excludes `Customer_ID`, `Customer_Status`, `Churn_Category`, `Churn_Reason`, and redundant linear-sum `Total_Revenue`. All imputation, scaling, and `OneHotEncoder(handle_unknown="ignore")` steps run strictly inside `scikit-learn` `Pipeline` folds.
+### Dual-Cohort Leak-Free Architecture
+- **Mature Base Pipeline (`Stayed` scoring):** Trained on `6,007` mature accounts (`4,805` train / `1,202` test) with 5-fold sigmoid calibration (`CalibratedClassifierCV`) to remove `scale_pos_weight` probability inflation (reducing test Brier score from `0.1241` to **`0.1099`**).
+- **Onboarding Structural Pipeline (`Joined` scoring):** Because newly acquired `Joined` accounts (`n = 411`, median `Total_Charges` = `$68.90`) have only ~1 month of cumulative billing, scoring them with cumulative `Total_Charges` causes false critical alerts (`89.8%` flagged Critical before remediation). A companion calibrated pipeline excluding cumulative billing totals (`Test ROC-AUC = 0.8780`, `Brier = 0.1216`) scores `Joined` accounts cleanly on contract, pricing, and service-adoption risk.
 
 ### 5-Fold Stratified CV & Held-Out Test Benchmark (`n = 1,202`)
 
-| Model | CV ROC-AUC | CV PR-AUC | Test Accuracy (`0.50`) | Test Precision | Test Recall | Test F1 | Test ROC-AUC | Test PR-AUC |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **XGBoost (Selected)** | **0.9040** | **0.8389** | 81.53% | 64.92% | 78.39% | 71.02% | 0.8897 | **0.8162** |
-| **HistGradientBoosting** | 0.9021 | 0.8344 | 81.61% | 65.44% | 76.95% | 70.73% | 0.8892 | 0.8152 |
-| **Random Forest** | 0.9014 | 0.8254 | **81.86%** | 65.39% | 78.96% | **71.54%** | **0.8906** | 0.8075 |
-| **Logistic Regression** | 0.8836 | 0.7605 | 78.12% | 58.79% | 80.98% | 68.12% | 0.8728 | 0.7579 |
+| Model | CV ROC-AUC | CV PR-AUC | Test Accuracy (`0.50`) | Test Precision | Test Recall | Test F1 | Test ROC-AUC | Test PR-AUC | Test Brier |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Calibrated XGBoost (Selected)** | **0.9040** *(base)* | **0.8389** *(base)* | **85.02%** | **80.59%** | 63.40% | 70.97% | **0.8931** | **0.8216** | **0.1099** |
+| **Onboarding Structural XGBoost** | — | — | 83.44% | 73.57% | 66.57% | 69.89% | 0.8780 | 0.7735 | 0.1216 |
+| **HistGradientBoosting (Base)** | 0.9021 | 0.8344 | 81.61% | 65.44% | 76.95% | 70.73% | 0.8892 | 0.8152 | 0.1239 |
+| **Random Forest (Base)** | 0.9014 | 0.8254 | 81.86% | 65.39% | 78.96% | **71.54%** | 0.8906 | 0.8075 | 0.1273 |
+| **Logistic Regression (Base)** | 0.8836 | 0.7605 | 78.12% | 58.79% | **80.98%** | 68.12% | 0.8728 | 0.7579 | 0.1461 |
 
-### ROI-Calibrated Decision Threshold (`0.25`)
-Using conservative retention economics (`$25` outreach cost, `30%` save rate, `6-month` retained horizon) evaluated on out-of-fold CV probabilities:
-- Lowering the decision threshold from `0.50` to **`0.25`** boosts test-set churn **Recall from 78.39% to 88.76%** (`308 / 347` churners captured) and increases expected net 6-month retention value on the test cohort from `$26,849.71` to **`$27,826.80`**.
+### ROI-Calibrated Threshold (`0.20`) & Sensitivity Matrix
+Assuming `$25` outreach cost, `30%` save rate, and a `6-month` retained horizon, optimizing on calibrated OOF CV probabilities selects **`0.20`** (`86.74%` test recall, **`$28,086.18`** expected test-cohort net retention value vs. `$23,082.54` at `0.50`).
+
+| Offer Cost \ Save Rate | `15%` Save Rate | `25%` Save Rate | `30%` Save Rate (Base) | `40%` Save Rate |
+| :---: | :---: | :---: | :---: | :---: |
+| **$15 / customer** | `$12,708.09` | `$26,520.15` | `$33,426.18` | `$47,238.24` |
+| **$25 / customer** | `$7,368.09` | `$21,180.15` | **`$28,086.18`** | `$41,898.24` |
+| **$40 / customer** | `-$641.91` | `$13,170.15` | `$20,076.18` | `$33,888.24` |
 
 ![Confusion Matrix and ROI Curve](reports/figures/07_confusion_matrix_and_threshold_roi.png)
 
@@ -104,10 +114,10 @@ Using conservative retention economics (`$25` outreach cost, `30%` save rate, `6
 
 ## Business Recommendations
 
-1. **Contract Migration Campaign (`Month-to-Month` → Annual):** Offer step-up annual lock-in incentives (e.g., 1 month waived or device upgrade credit) specifically to the **410 active Month-to-Month Fiber Optic customers** lacking `Online_Security` and `Premium_Support` (`$34,160.45/mo` MRR at risk).
-2. **Bundle Protection Add-Ons into Fiber Optic Tiers:** Since `Online_Security` and `Premium_Support` correlate with ~27 percentage point lower churn, bundle a 90-day complimentary security + priority support trial for `Critical` (`n = 541`) and `High` (`n = 362`) active watchlist accounts.
+1. **Contract Migration Campaign (`Month-to-Month` → Annual):** Target the **410 active Month-to-Month Fiber Optic customers** lacking `Online_Security` and `Premium_Support` (`$34,160.45/mo` MRR at risk) with 12-month lock-in incentives.
+2. **Bundle Protection Add-Ons into High-Risk Tiers:** Prioritize the **`357` active Critical/High-risk accounts** (`189` `Stayed` + `168` `Joined`; `$24,416.50/mo` MRR) with a 90-day complimentary `Online_Security` + `Premium_Support` bundle.
 3. **Auto-Pay Migration (`Mailed Check` / `Bank Withdrawal` → `Credit Card`):** Incentivize `Credit Card` autopay adoption (churn `14.80%` vs. `34.43%–37.82%`) with a one-time `$10` bill credit.
-4. **Regional Network & Support Audit (`Jammu & Kashmir` at 57.19% Churn):** Prioritize network reliability and support QA coaching in the top 3 high-churn states (`Jammu & Kashmir`, `Assam`, `Jharkhand`), directly addressing top exit reasons (`Competitor had better devices/offers` and `Attitude of support person`).
+4. **Regional Network & Support Audit (`Jammu & Kashmir` at 57.19% Churn):** Focus device-offer competitiveness and support QA coaching in `Jammu & Kashmir`, `Assam`, and `Jharkhand`.
 
 ---
 
@@ -115,6 +125,7 @@ Using conservative retention economics (`$25` outreach cost, `30%` save rate, `6
 
 ```text
 Churn-Analytics/
+├── .github/workflows/ci.yml               # Automated GitHub Actions QA workflow
 ├── dashboards/
 │   ├── Churn_Analytics_Dashboard.pbix     # Interactive Power BI report
 │   └── churn_dashboard_preview.png        # Exported dashboard snapshot
@@ -123,32 +134,32 @@ Churn-Analytics/
 │   └── processed/                         # Cleaned CSV & SQLite analytics DB
 ├── docs/
 │   ├── AUDIT_AND_IMPROVEMENT_REPORT.md    # Senior BA/QA audit log & fixes
-│   ├── BRD_AND_DATA_DICTIONARY.md         # Business requirements & 37-field dictionary
+│   ├── BRD_AND_DATA_DICTIONARY.md         # Business requirements & 38-field dictionary
 │   └── POWER_BI_NOTES.md                  # DAX measures & BI UX review
 ├── models/
-│   ├── churn_model_pipeline.joblib        # Persisted leak-free XGBoost pipeline
-│   └── model_metrics.json                 # CV benchmark, test metrics & feature importance
+│   ├── churn_model_pipeline.joblib        # Dual-cohort calibrated XGBoost bundle
+│   └── model_metrics.json                 # CV benchmark, test metrics & sensitivity table
 ├── notebooks/
 │   ├── 01_exploratory_data_analysis.ipynb # Executed BA & statistical EDA notebook
 │   └── 02_churn_prediction_modeling.ipynb # Executed ML benchmark & scoring notebook
 ├── reports/
 │   ├── figures/                           # 8 publication-ready charts
 │   ├── kpi_summary.json                   # Reconciled KPI & driver JSON
-│   └── active_customer_risk_scores.csv    # Scored risk watchlist (n = 4,686)
+│   └── active_customer_risk_scores.csv    # Dual-cohort active watchlist (n = 4,686)
 ├── sql/
 │   ├── 01_data_quality_audit.sql          # Schema, anomaly & accounting identity SQL
-│   └── 02_churn_kpi_and_segmentation.sql  # KPI reconciliation & watchlist SQL
+│   └── 02_churn_kpi_and_segmentation.sql  # CTE & window-function KPI reconciliation SQL
 ├── src/
-│   ├── config.py                          # Paths & business assumptions
+│   ├── config.py                          # Paths & retention economics constants
 │   ├── data_cleaning.py                   # Validation, imputation & SQLite load
 │   ├── sql_runner.py                      # Executes SQL scripts against SQLite DB
 │   ├── kpi_analysis.py                    # Statistical tests, KPIs & EDA charts
-│   ├── train_model.py                     # Leak-free CV training & ROI threshold tuning
-│   └── predict.py                         # Active customer risk scoring CLI
+│   ├── train_model.py                     # Calibrated CV training & ROI threshold tuning
+│   └── predict.py                         # Dual-cohort active customer risk scoring CLI
 ├── tests/
 │   ├── test_data_quality.py               # Schema & cleaning invariant tests
 │   ├── test_sql_kpis.py                   # SQL-to-Power BI reconciliation tests
-│   └── test_pipeline.py                   # ML inference & quality gate tests
+│   └── test_pipeline.py                   # Dual-cohort inference & quality gate tests
 ├── .gitignore
 ├── LICENSE
 └── requirements.txt
@@ -159,29 +170,15 @@ Churn-Analytics/
 ## Quickstart & Reproducibility
 
 ```bash
-# 1. Create and activate virtual environment
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Run data cleaning & SQLite database creation
 python -m src.data_cleaning
-
-# 4. Run SQL audit & KPI segmentation scripts
 python -m src.sql_runner
-
-# 5. Generate KPI summary & EDA figures
 python -m src.kpi_analysis
-
-# 6. Train & benchmark leak-free ML pipeline + generate diagnostics
 python -m src.train_model
-
-# 7. Score active customers (Stayed + Joined) into risk tiers
 python -m src.predict
-
-# 8. Run automated QA test suite
 pytest -v
 ```

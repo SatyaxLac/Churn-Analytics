@@ -5,9 +5,10 @@
     "test_samples": 1202,
     "train_churn_rate_pct": 28.82,
     "test_churn_rate_pct": 28.87,
-    "feature_count_raw": 30
+    "feature_count_raw": 30,
+    "structural_feature_count": 26
   },
-  "cv_benchmark": [
+  "cv_benchmark_uncalibrated": [
     {
       "model": "XGBoost",
       "cv_roc_auc_mean": 0.904,
@@ -37,7 +38,7 @@
       "cv_f1_mean": 0.6962
     }
   ],
-  "test_metrics_default_threshold_0_5": {
+  "test_metrics_uncalibrated_at_0_5": {
     "Logistic Regression": {
       "accuracy": 0.7812,
       "precision": 0.5879,
@@ -76,110 +77,184 @@
     }
   },
   "selected_model": {
-    "name": "XGBoost",
-    "train_accuracy_at_0_5": 0.8914,
+    "name": "Calibrated XGBoost (Sigmoid CV)",
+    "train_accuracy_at_0_5": 0.8989,
     "test_metrics_at_0_5": {
-      "accuracy": 0.8153,
-      "precision": 0.6492,
-      "recall": 0.7839,
-      "f1_score": 0.7102,
-      "roc_auc": 0.8897,
-      "pr_auc": 0.8162,
-      "brier_score": 0.1241
+      "accuracy": 0.8502,
+      "precision": 0.8059,
+      "recall": 0.634,
+      "f1_score": 0.7097,
+      "roc_auc": 0.8931,
+      "pr_auc": 0.8216,
+      "brier_score": 0.1099
     },
-    "roi_optimal_threshold": 0.25,
+    "roi_optimal_threshold": 0.2,
     "test_metrics_at_roi_threshold": {
-      "accuracy": 0.7346,
-      "precision": 0.5238,
-      "recall": 0.8876,
-      "f1_score": 0.6588,
-      "roc_auc": 0.8897,
-      "pr_auc": 0.8162,
-      "brier_score": 0.1241
+      "accuracy": 0.7679,
+      "precision": 0.5637,
+      "recall": 0.8674,
+      "f1_score": 0.6833,
+      "roc_auc": 0.8931,
+      "pr_auc": 0.8216,
+      "brier_score": 0.1099
     },
-    "test_expected_net_retention_value_at_0_5_usd": 26849.71,
-    "test_expected_net_retention_value_at_roi_thr_usd": 27826.8,
+    "test_expected_net_retention_value_at_0_5_usd": 23082.54,
+    "test_expected_net_retention_value_at_roi_thr_usd": 28086.18,
+    "roi_sensitivity_matrix_at_optimal_thr": [
+      {
+        "offer_cost_usd": 15.0,
+        "assumed_save_rate": 0.15,
+        "net_value_usd": 12708.09
+      },
+      {
+        "offer_cost_usd": 15.0,
+        "assumed_save_rate": 0.25,
+        "net_value_usd": 26520.15
+      },
+      {
+        "offer_cost_usd": 15.0,
+        "assumed_save_rate": 0.3,
+        "net_value_usd": 33426.18
+      },
+      {
+        "offer_cost_usd": 15.0,
+        "assumed_save_rate": 0.4,
+        "net_value_usd": 47238.24
+      },
+      {
+        "offer_cost_usd": 25.0,
+        "assumed_save_rate": 0.15,
+        "net_value_usd": 7368.09
+      },
+      {
+        "offer_cost_usd": 25.0,
+        "assumed_save_rate": 0.25,
+        "net_value_usd": 21180.15
+      },
+      {
+        "offer_cost_usd": 25.0,
+        "assumed_save_rate": 0.3,
+        "net_value_usd": 28086.18
+      },
+      {
+        "offer_cost_usd": 25.0,
+        "assumed_save_rate": 0.4,
+        "net_value_usd": 41898.24
+      },
+      {
+        "offer_cost_usd": 40.0,
+        "assumed_save_rate": 0.15,
+        "net_value_usd": -641.91
+      },
+      {
+        "offer_cost_usd": 40.0,
+        "assumed_save_rate": 0.25,
+        "net_value_usd": 13170.15
+      },
+      {
+        "offer_cost_usd": 40.0,
+        "assumed_save_rate": 0.3,
+        "net_value_usd": 20076.18
+      },
+      {
+        "offer_cost_usd": 40.0,
+        "assumed_save_rate": 0.4,
+        "net_value_usd": 33888.24
+      }
+    ],
     "retention_economics_assumptions": {
       "offer_cost_usd": 25.0,
       "assumed_save_rate": 0.3,
       "retained_horizon_months": 6
     }
   },
+  "onboarding_structural_model": {
+    "purpose": "Scores newly joined accounts without cumulative billing bias (excludes Total_Charges, Total_Refunds, Extra_Data, Long_Distance)",
+    "test_metrics_at_0_5": {
+      "accuracy": 0.8344,
+      "precision": 0.7357,
+      "recall": 0.6657,
+      "f1_score": 0.6989,
+      "roc_auc": 0.878,
+      "pr_auc": 0.7735,
+      "brier_score": 0.1216
+    }
+  },
   "top_15_permutation_features": [
     {
       "feature": "Contract",
-      "importance_mean": 0.14619,
-      "importance_std": 0.01249
+      "importance_mean": 0.13993,
+      "importance_std": 0.01244
     },
     {
       "feature": "Total_Charges",
-      "importance_mean": 0.06737,
-      "importance_std": 0.00607
+      "importance_mean": 0.06581,
+      "importance_std": 0.00577
     },
     {
       "feature": "Monthly_Charge_Clean",
-      "importance_mean": 0.04075,
-      "importance_std": 0.00353
+      "importance_mean": 0.03612,
+      "importance_std": 0.00309
     },
     {
       "feature": "Age",
-      "importance_mean": 0.00751,
-      "importance_std": 0.00259
+      "importance_mean": 0.00819,
+      "importance_std": 0.00262
     },
     {
       "feature": "Online_Security",
-      "importance_mean": 0.00482,
-      "importance_std": 0.00059
+      "importance_mean": 0.00501,
+      "importance_std": 0.00073
     },
     {
       "feature": "Total_Long_Distance_Charges",
-      "importance_mean": 0.00285,
-      "importance_std": 0.0016
-    },
-    {
-      "feature": "Payment_Method",
-      "importance_mean": 0.00259,
-      "importance_std": 0.00128
+      "importance_mean": 0.00389,
+      "importance_std": 0.00161
     },
     {
       "feature": "State",
-      "importance_mean": 0.0024,
-      "importance_std": 0.00177
+      "importance_mean": 0.00313,
+      "importance_std": 0.00158
     },
     {
-      "feature": "Premium_Support",
-      "importance_mean": 0.00216,
-      "importance_std": 0.00119
-    },
-    {
-      "feature": "Streaming_Music",
-      "importance_mean": 0.00208,
-      "importance_std": 0.00075
+      "feature": "Payment_Method",
+      "importance_mean": 0.00245,
+      "importance_std": 0.00133
     },
     {
       "feature": "Internet_Type",
-      "importance_mean": 0.00175,
-      "importance_std": 0.00082
+      "importance_mean": 0.00191,
+      "importance_std": 0.00071
     },
     {
-      "feature": "Value_Deal",
-      "importance_mean": 0.00154,
-      "importance_std": 0.00064
+      "feature": "Premium_Support",
+      "importance_mean": 0.00191,
+      "importance_std": 0.00109
+    },
+    {
+      "feature": "Streaming_Music",
+      "importance_mean": 0.00159,
+      "importance_std": 0.0007
     },
     {
       "feature": "Paperless_Billing",
-      "importance_mean": 0.00139,
-      "importance_std": 0.0006
+      "importance_mean": 0.00128,
+      "importance_std": 0.00053
     },
     {
-      "feature": "Number_of_Referrals",
-      "importance_mean": 0.00087,
-      "importance_std": 0.00082
+      "feature": "Gender",
+      "importance_mean": 0.00109,
+      "importance_std": 0.00058
     },
     {
-      "feature": "Multiple_Lines",
-      "importance_mean": 0.00083,
-      "importance_std": 0.00038
+      "feature": "Value_Deal",
+      "importance_mean": 0.00106,
+      "importance_std": 0.00048
+    },
+    {
+      "feature": "Streaming_Movies",
+      "importance_mean": 0.00074,
+      "importance_std": 0.00035
     }
   ]
 }

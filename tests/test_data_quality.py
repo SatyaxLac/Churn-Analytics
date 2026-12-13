@@ -29,17 +29,14 @@ def test_cleaning_removes_unexpected_nulls_and_flags_anomalies() -> None:
     df = pd.read_csv(RAW_DATA_PATH)
     cleaned = clean_churn_data(df)
 
-    # All categorical columns should have zero nulls after conditional imputation
     object_cols = cleaned.select_dtypes(include=["object", "string"]).columns
     for col in object_cols:
         assert cleaned[col].isna().sum() == 0, f"Unexpected nulls in {col}"
 
-    # Negative monthly charges preserved in flag & nulled in clean numeric column
     assert cleaned["Is_Negative_Monthly_Charge"].sum() == 107
     assert cleaned["Monthly_Charge_Clean"].dropna().min() >= 0
     assert cleaned["Monthly_Charge_Clean"].isna().sum() == 107
 
-    # Tenure & Age segments match Power BI categories
     expected_tenure_groups = {
         "< 6 Months",
         "6-12 Months",
@@ -48,4 +45,7 @@ def test_cleaning_removes_unexpected_nulls_and_flags_anomalies() -> None:
         ">= 24 Months",
     }
     assert set(cleaned["Tenure_Group"].unique()) == expected_tenure_groups
-    assert set(cleaned["Age_Group"].unique()) == {"<20", "20-35", "35-50", ">50"}
+    assert set(cleaned["Age_Group"].unique()) == {"<20", "20-34", "35-49", ">=50"}
+
+    medians = cleaned.groupby("Customer_Status")["Implied_Billing_Months"].median()
+    assert medians["Joined"] < medians["Churned"] < medians["Stayed"]

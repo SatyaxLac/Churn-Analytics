@@ -21,6 +21,20 @@
     "monthly_revenue_at_risk_usd": 34160.45,
     "annualized_revenue_at_risk_usd": 409925.4
   },
+  "implied_billing_months_by_status": {
+    "Churned": {
+      "mean": 18.22,
+      "median": 9.83
+    },
+    "Joined": {
+      "mean": 1.72,
+      "median": 1.0
+    },
+    "Stayed": {
+      "mean": 41.15,
+      "median": 42.55
+    }
+  },
   "driver_significance_cramers_v": [
     {
       "feature": "Contract",
@@ -104,10 +118,10 @@
     },
     {
       "feature": "Age_Group",
-      "chi2_statistic": 43.66,
-      "p_value": 1.781767280055037e-09,
+      "chi2_statistic": 37.03,
+      "p_value": 4.52582807337925e-08,
       "dof": 3,
-      "cramers_v": 0.0823,
+      "cramers_v": 0.0753,
       "statistically_significant_0_01": true
     },
     {
@@ -318,28 +332,28 @@
     ],
     "age_group": [
       {
-        "segment": ">50",
-        "total_customers": 2729,
-        "churned_customers": 861,
-        "churn_rate_pct": 31.55,
-        "share_of_churn_pct": 49.71,
-        "churned_mrr": 65165.45
+        "segment": ">=50",
+        "total_customers": 2838,
+        "churned_customers": 881,
+        "churn_rate_pct": 31.04,
+        "share_of_churn_pct": 50.87,
+        "churned_mrr": 66658.2
       },
       {
-        "segment": "35-50",
-        "total_customers": 1786,
-        "churned_customers": 423,
-        "churn_rate_pct": 23.68,
-        "share_of_churn_pct": 24.42,
-        "churned_mrr": 30049.35
+        "segment": "35-49",
+        "total_customers": 1815,
+        "churned_customers": 436,
+        "churn_rate_pct": 24.02,
+        "share_of_churn_pct": 25.17,
+        "churned_mrr": 30851.1
       },
       {
-        "segment": "20-35",
-        "total_customers": 1786,
-        "churned_customers": 421,
-        "churn_rate_pct": 23.57,
-        "share_of_churn_pct": 24.31,
-        "churned_mrr": 29446.05
+        "segment": "20-34",
+        "total_customers": 1648,
+        "churned_customers": 388,
+        "churn_rate_pct": 23.54,
+        "share_of_churn_pct": 22.4,
+        "churned_mrr": 27151.55
       },
       {
         "segment": "<20",

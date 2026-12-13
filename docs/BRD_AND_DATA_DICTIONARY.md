@@ -39,7 +39,7 @@ The objective of this analytics engagement is to:
 | :--- | :--- | :--- | :--- |
 | `Customer_ID` | String (PK) | No | Unique customer identifier (`XXXXX-STA`). Excluded from ML features. |
 | `Gender` | Categorical | No | `Female` / `Male`. |
-| `Age` | Integer | No | Customer age in years (18–85). Binned into `Age_Group` (`<20`, `20-35`, `35-50`, `>50`). |
+| `Age` | Integer | No | Customer age in years (18–85). Binned into `Age_Group` (`<20`, `20-34`, `35-49`, `>=50` matching Power BI). |
 | `Married` | Categorical | No | Marital status (`Yes` / `No`). |
 | `State` | Categorical | No | Indian state/UT (22 unique values). |
 | `Number_of_Referrals` | Integer | No | Count of customer referrals made (0–15). |
@@ -73,4 +73,5 @@ The objective of this analytics engagement is to:
 | `Is_Negative_Monthly_Charge` *(Eng.)* | Binary | No | Audit flag `1` when raw `Monthly_Charge < 0`. |
 | `Active_Addon_Count` *(Eng.)* | Integer | No | Count of active paid add-ons (0–7). |
 | `Protection_Addon_Count` *(Eng.)* | Integer | No | Count of security/support/backup/device protection add-ons (0–4). |
-| `Is_Month_to_Month` *(Eng.)* | Binary | No | `1` if `Contract == 'Month-to-Month'`, else `0`. |
+| `Is_Month_to_Month` *(Eng.)* | Binary | No | `1` if `Contract == 'Month-to-Month'`, else `0` (used for BI/EDA; omitted from ML to avoid splitting `Contract` importance). |
+| `Implied_Billing_Months` *(Eng.)* | Float | Yes (107) | `Total_Charges / Monthly_Charge_Clean` diagnostic showing actual billed tenure (`Joined` median `1.00`, `Churned` `9.83`, `Stayed` `42.55`). |

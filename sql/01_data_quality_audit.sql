@@ -40,13 +40,12 @@ SELECT
 FROM raw_customers
 WHERE Monthly_Charge < 0;
 
--- 5. Accounting identity check:
+-- 5. Accounting identity check across ALL rows (returns 0 mismatches & exact max diff):
 --    Total_Revenue = Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges
 SELECT
-    COUNT(*) AS revenue_mismatch_count,
+    SUM(CASE WHEN ABS(Total_Revenue - (Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges)) > 0.01 THEN 1 ELSE 0 END) AS revenue_mismatch_count,
     ROUND(MAX(ABS(Total_Revenue - (Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges))), 6) AS max_abs_diff
-FROM raw_customers
-WHERE ABS(Total_Revenue - (Total_Charges - Total_Refunds + Total_Extra_Data_Charges + Total_Long_Distance_Charges)) > 0.01;
+FROM raw_customers;
 
 -- 6. Post-hoc churn label integrity check:
 --    Churn_Category / Churn_Reason should only exist when Customer_Status = 'Churned'

@@ -102,7 +102,9 @@ def clean_churn_data(df: pd.DataFrame) -> pd.DataFrame:
         cleaned["Monthly_Charge"] < 0, np.nan, cleaned["Monthly_Charge"]
     )
 
-    # 4. BI-aligned segmentation bins (matching Power BI visual groupings)
+    # 4. BI-aligned segmentation bins (matching Power BI visual groupings:
+    #    Tenure_Grp: <6, 6-12, 12-18, 18-24, >=24
+    #    Age_Grp: <20, 20-34 (1.6K, 23.5%), 35-49 (1.8K, 24.0%), >=50 (2.8K, 31.0%))
     cleaned["Tenure_Group"] = pd.cut(
         cleaned["Tenure_in_Months"],
         bins=[0, 5, 11, 17, 23, 100],
@@ -111,9 +113,17 @@ def clean_churn_data(df: pd.DataFrame) -> pd.DataFrame:
 
     cleaned["Age_Group"] = pd.cut(
         cleaned["Age"],
-        bins=[0, 19, 35, 50, 120],
-        labels=["<20", "20-35", "35-50", ">50"],
+        bins=[0, 19, 34, 49, 120],
+        labels=["<20", "20-34", "35-49", ">=50"],
     ).astype(str)
+
+    # Diagnostic implied billing tenure (distinguishes active billing history
+    # from synthetic Tenure_in_Months across Stayed, Churned, and Joined cohorts)
+    cleaned["Implied_Billing_Months"] = np.where(
+        cleaned["Monthly_Charge_Clean"] > 0,
+        np.round(cleaned["Total_Charges"] / cleaned["Monthly_Charge_Clean"], 2),
+        np.nan,
+    )
 
     # 5. Behavioral engagement features (leak-free)
     addon_yes_cols = [

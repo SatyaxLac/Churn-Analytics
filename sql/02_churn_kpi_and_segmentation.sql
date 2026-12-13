@@ -1,6 +1,6 @@
 -- =============================================================================
 -- 02_churn_kpi_and_segmentation.sql
--- Purpose: Executive KPIs, Dimensional Churn Segmentation & Retention Watchlist
+-- Purpose: Executive KPIs, CTE/Window Segmentations & Active Retention Watchlist
 -- Dialect: ANSI SQL / SQLite compatible (table: cleaned_customers)
 -- =============================================================================
 
@@ -18,17 +18,24 @@ SELECT
     ROUND(SUM(CASE WHEN Customer_Status = 'Churned' THEN Total_Revenue ELSE 0 END), 2) AS churned_historical_revenue
 FROM cleaned_customers;
 
--- 2. Contract Type Segmentation
+-- 2. Contract Type Segmentation (CTE + Window Function for Share of Churn)
+WITH contract_agg AS (
+    SELECT
+        Contract,
+        COUNT(*) AS total_customers,
+        SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) AS churned_customers,
+        ROUND(SUM(CASE WHEN Customer_Status = 'Churned' THEN COALESCE(Monthly_Charge_Clean, 0) ELSE 0 END), 2) AS churned_mrr
+    FROM cleaned_customers
+    GROUP BY Contract
+)
 SELECT
     Contract,
-    COUNT(*) AS total_customers,
-    SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) AS churned_customers,
-    ROUND(100.0 * SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) / COUNT(*), 2) AS churn_rate_pct,
-    ROUND(100.0 * SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) /
-          (SELECT SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) FROM cleaned_customers), 2) AS share_of_total_churn_pct,
-    ROUND(SUM(CASE WHEN Customer_Status = 'Churned' THEN COALESCE(Monthly_Charge_Clean, 0) ELSE 0 END), 2) AS churned_mrr
-FROM cleaned_customers
-GROUP BY Contract
+    total_customers,
+    churned_customers,
+    ROUND(100.0 * churned_customers / total_customers, 2) AS churn_rate_pct,
+    ROUND(100.0 * churned_customers / SUM(churned_customers) OVER (), 2) AS share_of_total_churn_pct,
+    churned_mrr
+FROM contract_agg
 ORDER BY churn_rate_pct DESC;
 
 -- 3. Tenure Group Segmentation (Matching Power BI Dashboard Buckets)
@@ -49,7 +56,7 @@ ORDER BY
         ELSE 6
     END;
 
--- 4. Age Group Segmentation
+-- 4. Age Group Segmentation (Aligned to Power BI Boundaries: <20, 20-34, 35-49, >=50)
 SELECT
     Age_Group,
     COUNT(*) AS total_customers,
@@ -60,22 +67,28 @@ GROUP BY Age_Group
 ORDER BY
     CASE Age_Group
         WHEN '<20' THEN 1
-        WHEN '20-35' THEN 2
-        WHEN '35-50' THEN 3
-        WHEN '>50' THEN 4
+        WHEN '20-34' THEN 2
+        WHEN '35-49' THEN 3
+        WHEN '>=50' THEN 4
         ELSE 5
     END;
 
--- 5. Gender Comparison (Demonstrating Share of Churn vs. True Churn Rate)
+-- 5. Gender Comparison (Window Function: Share of Churn vs. True Churn Rate)
+WITH gender_agg AS (
+    SELECT
+        Gender,
+        COUNT(*) AS total_customers,
+        SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) AS churned_customers
+    FROM cleaned_customers
+    GROUP BY Gender
+)
 SELECT
     Gender,
-    COUNT(*) AS total_customers,
-    SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) AS churned_customers,
-    ROUND(100.0 * SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) / COUNT(*), 2) AS churn_rate_pct,
-    ROUND(100.0 * SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) /
-          (SELECT SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) FROM cleaned_customers), 2) AS share_of_total_churn_pct
-FROM cleaned_customers
-GROUP BY Gender
+    total_customers,
+    churned_customers,
+    ROUND(100.0 * churned_customers / total_customers, 2) AS churn_rate_pct,
+    ROUND(100.0 * churned_customers / SUM(churned_customers) OVER (), 2) AS share_of_total_churn_pct
+FROM gender_agg
 ORDER BY churn_rate_pct DESC;
 
 -- 6. Internet Type & Security Add-On Impact
@@ -112,24 +125,33 @@ HAVING COUNT(*) >= 30
 ORDER BY churn_rate_pct DESC
 LIMIT 10;
 
--- 9. Value Deal Segmentation
+-- 9. Value Deal x Contract Interaction (Isolating Deal 5 vs Contract Confounding)
 SELECT
     Value_Deal,
+    Contract,
     COUNT(*) AS total_customers,
+    SUM(CASE WHEN Customer_Status = 'Joined' THEN 1 ELSE 0 END) AS joined_customers,
     SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) AS churned_customers,
     ROUND(100.0 * SUM(CASE WHEN Customer_Status = 'Churned' THEN 1 ELSE 0 END) / COUNT(*), 2) AS churn_rate_pct
 FROM cleaned_customers
-GROUP BY Value_Deal
+GROUP BY Value_Deal, Contract
+HAVING COUNT(*) >= 25
 ORDER BY churn_rate_pct DESC;
 
--- 10. Churn Category Breakdown
+-- 10. Churn Category Breakdown (CTE + Window Share)
+WITH cat_agg AS (
+    SELECT
+        Churn_Category,
+        COUNT(*) AS churned_customers
+    FROM cleaned_customers
+    WHERE Customer_Status = 'Churned'
+    GROUP BY Churn_Category
+)
 SELECT
     Churn_Category,
-    COUNT(*) AS churned_customers,
-    ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM cleaned_customers WHERE Customer_Status = 'Churned'), 2) AS pct_of_churn
-FROM cleaned_customers
-WHERE Customer_Status = 'Churned'
-GROUP BY Churn_Category
+    churned_customers,
+    ROUND(100.0 * churned_customers / SUM(churned_customers) OVER (), 2) AS pct_of_churn
+FROM cat_agg
 ORDER BY churned_customers DESC;
 
 -- 11. Active High-Risk Cohort Watchlist (Targetable for Immediate Retention)

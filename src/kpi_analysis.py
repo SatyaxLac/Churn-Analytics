@@ -145,6 +145,13 @@ def compute_kpi_summary(df: pd.DataFrame) -> dict[str, Any]:
             "monthly_revenue_at_risk_usd": round(high_risk_mrr, 2),
             "annualized_revenue_at_risk_usd": round(high_risk_mrr * 12, 2),
         },
+        "implied_billing_months_by_status": {
+            status: {
+                "mean": round(float(grp["Implied_Billing_Months"].mean()), 2),
+                "median": round(float(grp["Implied_Billing_Months"].median()), 2),
+            }
+            for status, grp in df.groupby("Customer_Status")
+        },
         "driver_significance_cramers_v": compute_driver_statistics(df),
         "segments": {
             "contract": segment_table("Contract"),

@@ -17,6 +17,7 @@ All headline KPIs in the Power BI dashboard have been independently verified aga
 | **Contract — Month-to-Month** | `46.5%` | `46.53%` | 1,529 of 1,732 total churns (88.3% of churn) |
 | **Contract — One Year** | `11.0%` | `11.04%` | 156 churns |
 | **Contract — Two Year** | `2.7%` | `2.73%` | 47 churns |
+| **Age Group — 20–34 / 35–49 / >=50** | `23.5%` / `24.0%` / `31.0%` | `23.54%` / `24.02%` / `31.04%` | Exact `<35`, `<50`, `>=50` Power BI boundary match |
 | **Top Churn State (Jammu & Kashmir)** | `57.2%` | `57.19%` | 183 churned out of 320 customers |
 | **Payment — Mailed Check / Bank Withdrawal** | `37.8%` / `34.4%` | `37.82%` / `34.43%` | Credit Card is lowest at `14.80%` |
 | **Gender Share of Churned** | `64.15%` F / `35.85%` M | `64.15%` F / `35.85%` M | *Note*: Reflects share of churned volume; churn *rate* is ~27.5% F vs 26.2% M |
