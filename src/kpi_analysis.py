@@ -12,7 +12,7 @@ import pandas as pd
 import seaborn as sns
 from scipy.stats import chi2_contingency
 
-from src.config import FIGURES_DIR, KPI_SUMMARY_PATH
+from src.config import FIGURES_DIR, KPI_SUMMARY_PATH, display_path
 from src.data_cleaning import load_and_clean
 
 sns.set_theme(style="whitegrid", palette="deep")
@@ -68,6 +68,30 @@ def compute_driver_statistics(df: pd.DataFrame) -> list[dict[str, Any]]:
     return results
 
 
+def _build_segment_table(
+    df: pd.DataFrame, col: str, total_churned: int
+) -> list[dict[str, Any]]:
+    """Aggregate customer volume, churn rate, churn share, and lost MRR per segment."""
+    ct = pd.crosstab(df[col], df["Customer_Status"])
+    ct["Total"] = ct.sum(axis=1)
+    ct["Churn_Rate_Pct"] = (ct.get("Churned", 0) / ct["Total"] * 100).round(2)
+    ct["Share_of_Churn_Pct"] = (ct.get("Churned", 0) / total_churned * 100).round(2)
+    mrr_lost = df[df["Customer_Status"] == "Churned"].groupby(col)["Monthly_Charge_Clean"].sum()
+    rows = []
+    for idx, row in ct.sort_values("Churn_Rate_Pct", ascending=False).iterrows():
+        rows.append(
+            {
+                "segment": str(idx),
+                "total_customers": int(row["Total"]),
+                "churned_customers": int(row.get("Churned", 0)),
+                "churn_rate_pct": float(row["Churn_Rate_Pct"]),
+                "share_of_churn_pct": float(row["Share_of_Churn_Pct"]),
+                "churned_mrr": round(float(mrr_lost.get(idx, 0.0)), 2),
+            }
+        )
+    return rows
+
+
 def compute_kpi_summary(df: pd.DataFrame) -> dict[str, Any]:
     """Compute core BA KPIs, segment churn rates, and revenue-at-risk metrics."""
     total_customers = int(len(df))
@@ -102,26 +126,6 @@ def compute_kpi_summary(df: pd.DataFrame) -> dict[str, Any]:
     ]
     high_risk_mrr = float(high_risk_active["Monthly_Charge_Clean"].fillna(0).sum())
 
-    def segment_table(col: str) -> list[dict[str, Any]]:
-        ct = pd.crosstab(df[col], df["Customer_Status"])
-        ct["Total"] = ct.sum(axis=1)
-        ct["Churn_Rate_Pct"] = (ct.get("Churned", 0) / ct["Total"] * 100).round(2)
-        ct["Share_of_Churn_Pct"] = (ct.get("Churned", 0) / total_churned * 100).round(2)
-        mrr_lost = df[df["Customer_Status"] == "Churned"].groupby(col)["Monthly_Charge_Clean"].sum()
-        rows = []
-        for idx, row in ct.sort_values("Churn_Rate_Pct", ascending=False).iterrows():
-            rows.append(
-                {
-                    "segment": str(idx),
-                    "total_customers": int(row["Total"]),
-                    "churned_customers": int(row.get("Churned", 0)),
-                    "churn_rate_pct": float(row["Churn_Rate_Pct"]),
-                    "share_of_churn_pct": float(row["Share_of_Churn_Pct"]),
-                    "churned_mrr": round(float(mrr_lost.get(idx, 0.0)), 2),
-                }
-            )
-        return rows
-
     summary = {
         "executive_kpis": {
             "total_customers": total_customers,
@@ -154,17 +158,17 @@ def compute_kpi_summary(df: pd.DataFrame) -> dict[str, Any]:
         },
         "driver_significance_cramers_v": compute_driver_statistics(df),
         "segments": {
-            "contract": segment_table("Contract"),
-            "internet_type": segment_table("Internet_Type"),
-            "online_security": segment_table("Online_Security"),
-            "premium_support": segment_table("Premium_Support"),
-            "payment_method": segment_table("Payment_Method"),
-            "value_deal": segment_table("Value_Deal"),
-            "age_group": segment_table("Age_Group"),
-            "tenure_group": segment_table("Tenure_Group"),
-            "gender": segment_table("Gender"),
+            "contract": _build_segment_table(df, "Contract", total_churned),
+            "internet_type": _build_segment_table(df, "Internet_Type", total_churned),
+            "online_security": _build_segment_table(df, "Online_Security", total_churned),
+            "premium_support": _build_segment_table(df, "Premium_Support", total_churned),
+            "payment_method": _build_segment_table(df, "Payment_Method", total_churned),
+            "value_deal": _build_segment_table(df, "Value_Deal", total_churned),
+            "age_group": _build_segment_table(df, "Age_Group", total_churned),
+            "tenure_group": _build_segment_table(df, "Tenure_Group", total_churned),
+            "gender": _build_segment_table(df, "Gender", total_churned),
             "top_10_states": [
-                r for r in segment_table("State") if r["total_customers"] >= 30
+                r for r in _build_segment_table(df, "State", total_churned) if r["total_customers"] >= 30
             ][:10],
         },
         "top_churn_categories": {
@@ -271,8 +275,8 @@ def main() -> None:
     print(json.dumps(summary["executive_kpis"], indent=2))
     print("\nActive High-Risk Cohort:")
     print(json.dumps(summary["active_high_risk_cohort"], indent=2))
-    print(f"\nSaved KPI summary to: {KPI_SUMMARY_PATH}")
-    print(f"Saved EDA figures to: {FIGURES_DIR}")
+    print(f"\nSaved KPI summary to: {display_path(KPI_SUMMARY_PATH)}")
+    print(f"Saved EDA figures to: {display_path(FIGURES_DIR)}")
 
 
 if __name__ == "__main__":

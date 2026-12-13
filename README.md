@@ -163,7 +163,11 @@ Churn-Analytics/
 ├── reports/                               # KPI summary JSON, 8 figures & scored watchlist CSV
 ├── sql/                                   # Data quality audit & CTE/window KPI SQL scripts
 ├── src/                                   # Modular cleaning, SQL, KPI, training & scoring package
-└── tests/                                 # 7 automated pytest data, SQL & ML quality-gate tests
+├── tests/                                 # 7 automated pytest data, SQL & ML quality-gate tests
+├── .gitignore
+├── LICENSE
+├── pyproject.toml
+└── requirements.txt
 ```
 
 ```bash

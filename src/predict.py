@@ -10,6 +10,7 @@ from src.config import (
     EXPECTED_RETAINED_MONTHS,
     MODEL_PIPELINE_PATH,
     SCORED_ACTIVE_CUSTOMERS_PATH,
+    display_path,
 )
 from src.data_cleaning import load_and_clean
 
@@ -113,7 +114,7 @@ def main() -> None:
     )
     print("\nActive Customer Risk Tier Summary (Stayed + Joined, n=4,686):")
     print(tier_summary.to_string())
-    print(f"\nSaved scored watchlist to: {SCORED_ACTIVE_CUSTOMERS_PATH}")
+    print(f"\nSaved scored watchlist to: {display_path(SCORED_ACTIVE_CUSTOMERS_PATH)}")
 
 
 if __name__ == "__main__":

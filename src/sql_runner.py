@@ -1,10 +1,9 @@
-"""Execute SQL audit and KPI segmentation scripts against SQLite analytics DB."""
+"""Execute SQL audit and KPI segmentation scripts against the SQLite analytics DB."""
 
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 
@@ -13,7 +12,7 @@ from src.data_cleaning import load_and_clean
 
 
 def split_sql_statements(sql_text: str) -> list[str]:
-    """Split a SQL script into individual non-empty statements."""
+    """Split a SQL script into individual non-empty SQL statements."""
     lines = [
         line for line in sql_text.splitlines()
         if not line.strip().startswith("--")
@@ -23,7 +22,7 @@ def split_sql_statements(sql_text: str) -> list[str]:
 
 
 def run_sql_script(script_path: Path, db_path: Path = SQLITE_DB_PATH) -> list[pd.DataFrame]:
-    """Execute all SELECT statements in a SQL file and return DataFrames."""
+    """Execute all SELECT statements in a SQL script and return DataFrames."""
     if not db_path.exists():
         load_and_clean(save_outputs=True)
 
@@ -33,13 +32,12 @@ def run_sql_script(script_path: Path, db_path: Path = SQLITE_DB_PATH) -> list[pd
 
     with sqlite3.connect(db_path) as conn:
         for stmt in statements:
-            df = pd.read_sql_query(stmt, conn)
-            results.append(df)
+            results.append(pd.read_sql_query(stmt, conn))
     return results
 
 
 def main() -> None:
-    """Run both SQL audit and KPI segmentation scripts and print summaries."""
+    """Run SQL audit and KPI segmentation scripts and print tabular outputs."""
     load_and_clean(save_outputs=True)
 
     for sql_file in sorted(SQL_DIR.glob("*.sql")):

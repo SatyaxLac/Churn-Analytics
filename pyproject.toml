@@ -1,0 +1,10 @@
+[project]
+name = "churn-analytics"
+version = "1.0.0"
+description = "End-to-end telecom customer churn analytics, SQL reconciliation, and retention ROI modeling"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

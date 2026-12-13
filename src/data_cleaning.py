@@ -16,6 +16,7 @@ from src.config import (
     INTERNET_ADDON_COLUMNS,
     RAW_DATA_PATH,
     SQLITE_DB_PATH,
+    display_path,
 )
 
 
@@ -180,8 +181,8 @@ def main() -> None:
     cleaned_df, audit = load_and_clean(save_outputs=True)
     print("Data quality audit summary:")
     print(json.dumps(audit, indent=2))
-    print(f"\nCleaned dataset saved to: {CLEANED_DATA_PATH} (shape={cleaned_df.shape})")
-    print(f"SQLite analytics DB saved to: {SQLITE_DB_PATH}")
+    print(f"\nCleaned dataset saved to: {display_path(CLEANED_DATA_PATH)} (shape={cleaned_df.shape})")
+    print(f"SQLite analytics DB saved to: {display_path(SQLITE_DB_PATH)}")
 
 
 if __name__ == "__main__":

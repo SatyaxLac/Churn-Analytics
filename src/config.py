@@ -1,4 +1,4 @@
-"""Centralized configuration, paths, and business constants."""
+"""Centralized configuration, portable relative paths, and business constants."""
 
 from pathlib import Path
 
@@ -14,6 +14,15 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 KPI_SUMMARY_PATH = REPORTS_DIR / "kpi_summary.json"
 SCORED_ACTIVE_CUSTOMERS_PATH = REPORTS_DIR / "active_customer_risk_scores.csv"
+
+
+def display_path(path: Path) -> str:
+    """Return a portable POSIX path relative to PROJECT_ROOT for clean logs."""
+    try:
+        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
 
 EXPECTED_RAW_COLUMNS = [
     "Customer_ID",
@@ -62,6 +71,7 @@ INTERNET_ADDON_COLUMNS = [
     "Unlimited_Data",
 ]
 
+# Post-hoc churn labels and identifiers excluded from ML features to prevent leakage
 LEAKY_OR_ID_COLUMNS = [
     "Customer_ID",
     "Customer_Status",
@@ -69,14 +79,9 @@ LEAKY_OR_ID_COLUMNS = [
     "Churn_Reason",
 ]
 
-# Modeling features exclude Customer_ID, post-hoc churn labels, and exact linear
-# sum column Total_Revenue (Total_Charges - Total_Refunds + Extra + LongDistance)
-# when testing collinearity; wait - tree & regularized models handle or benefit from
-# explicit non-redundant engineering. We keep raw behavioral/billing features and
-# engineered ratios explicitly documented.
 RANDOM_STATE = 42
 
-# Retention economics assumptions (used for threshold optimization & ROI scenarios)
-RETENTION_OFFER_COST = 25.0  # One-time outreach / promo cost per targeted customer ($)
-RETENTION_SAVE_RATE = 0.30   # Conservative 30% save rate among targeted true churners
-EXPECTED_RETAINED_MONTHS = 6 # Conservative 6-month post-save revenue horizon
+# Illustrative retention economics assumptions for threshold tuning & sensitivity analysis
+RETENTION_OFFER_COST = 25.0   # Outreach / promo cost per targeted customer ($)
+RETENTION_SAVE_RATE = 0.30    # Assumed save rate among targeted true churners
+EXPECTED_RETAINED_MONTHS = 6  # Post-save revenue evaluation horizon (months)

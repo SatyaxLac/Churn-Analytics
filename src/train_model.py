@@ -42,6 +42,7 @@ from src.config import (
     RANDOM_STATE,
     RETENTION_OFFER_COST,
     RETENTION_SAVE_RATE,
+    display_path,
 )
 from src.data_cleaning import load_and_clean
 
@@ -339,36 +340,22 @@ def generate_model_figures(
     plt.close(fig)
 
 
-def train_and_evaluate(save_artifacts: bool = True) -> dict[str, Any]:
-    """Run leak-free CV benchmarking, probability calibration, onboarding model, and save artifacts."""
-    df, _ = load_and_clean(save_outputs=save_artifacts)
-    mature = df[df["Customer_Status"].isin(["Stayed", "Churned"])].copy()
-    mature["Churn"] = (mature["Customer_Status"] == "Churned").astype(int)
-
-    X = mature[FEATURE_COLUMNS].copy()
-    y = mature["Churn"].copy()
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.20, random_state=RANDOM_STATE, stratify=y
-    )
-
-    neg_count = int((y_train == 0).sum())
-    pos_count = int((y_train == 1).sum())
-    scale_pos_weight = neg_count / max(1, pos_count)
-
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
-    candidates = get_candidate_models(scale_pos_weight)
-
+def _benchmark_candidate_models(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    X_test: pd.DataFrame,
+    y_test: pd.Series,
+    scale_pos_weight: float,
+    cv: StratifiedKFold,
+) -> tuple[pd.DataFrame, dict[str, np.ndarray], dict[str, Any]]:
+    """Run 5-fold Stratified CV across candidate estimators and collect test metrics."""
     cv_rows = []
     test_probs_by_model: dict[str, np.ndarray] = {}
     test_metrics_by_model: dict[str, Any] = {}
 
-    for name, estimator in candidates.items():
+    for name, estimator in get_candidate_models(scale_pos_weight).items():
         pipe = Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor()),
-                ("classifier", estimator),
-            ]
+            steps=[("preprocessor", build_preprocessor()), ("classifier", estimator)]
         )
         scores = cross_validate(
             pipe,
@@ -387,99 +374,49 @@ def train_and_evaluate(save_artifacts: bool = True) -> dict[str, Any]:
                 "cv_f1_mean": round(float(scores["test_f1"].mean()), 4),
             }
         )
-
         pipe.fit(X_train, y_train)
         probs = pipe.predict_proba(X_test)[:, 1]
         test_probs_by_model[name] = probs
-        test_metrics_by_model[name] = evaluate_binary_metrics(y_test.to_numpy(), probs, threshold=0.5)
+        test_metrics_by_model[name] = evaluate_binary_metrics(
+            y_test.to_numpy(), probs, threshold=0.5
+        )
 
     cv_df = pd.DataFrame(cv_rows).sort_values("cv_roc_auc_mean", ascending=False).reset_index(drop=True)
-    best_name = str(cv_df.loc[0, "model"])
+    return cv_df, test_probs_by_model, test_metrics_by_model
 
-    # Calibrate the winning mature-base pipeline via 5-fold sigmoid calibration
-    # so probabilities are properly scaled to true base churn risk (~28.8%).
-    base_best_pipe = Pipeline(
-        steps=[
-            ("preprocessor", build_preprocessor()),
-            ("classifier", get_candidate_models(scale_pos_weight)[best_name]),
-        ]
-    )
-    calibrated_best = CalibratedClassifierCV(
-        estimator=base_best_pipe, method="sigmoid", cv=cv
-    )
-    calibrated_best.fit(X_train, y_train)
 
-    calibrated_oof_probs = cross_val_predict(
-        CalibratedClassifierCV(
-            estimator=Pipeline(
-                steps=[
-                    ("preprocessor", build_preprocessor()),
-                    ("classifier", get_candidate_models(scale_pos_weight)[best_name]),
-                ]
-            ),
-            method="sigmoid",
-            cv=3,
-        ),
-        X_train,
-        y_train,
-        cv=cv,
-        method="predict_proba",
-        n_jobs=-1,
-    )[:, 1]
-
-    optimal_threshold, roi_curve = find_optimal_roi_threshold(
-        y_train.to_numpy(),
-        calibrated_oof_probs,
-        X_train["Monthly_Charge_Clean"].to_numpy(),
-    )
-
-    calibrated_test_probs = calibrated_best.predict_proba(X_test)[:, 1]
-    calibrated_train_probs = calibrated_best.predict_proba(X_train)[:, 1]
-    train_acc_default = round(float(accuracy_score(y_train, (calibrated_train_probs >= 0.5).astype(int))), 4)
-
-    test_metrics_default = evaluate_binary_metrics(y_test.to_numpy(), calibrated_test_probs, threshold=0.5)
-    test_metrics_roi_thr = evaluate_binary_metrics(y_test.to_numpy(), calibrated_test_probs, threshold=optimal_threshold)
-
-    expected_test_net_value_default = round(
-        compute_net_retention_value(
-            y_test.to_numpy(), calibrated_test_probs, X_test["Monthly_Charge_Clean"].to_numpy(), 0.5
-        ),
-        2,
-    )
-    expected_test_net_value_roi = round(
-        compute_net_retention_value(
-            y_test.to_numpy(), calibrated_test_probs, X_test["Monthly_Charge_Clean"].to_numpy(), optimal_threshold
-        ),
-        2,
-    )
-    sensitivity_matrix = compute_roi_sensitivity_matrix(
-        y_test.to_numpy(), calibrated_test_probs, X_test["Monthly_Charge_Clean"].to_numpy(), optimal_threshold
-    )
-
-    # Train companion calibrated Onboarding / Structural model (excludes cumulative
-    # billing columns so new 'Joined' accounts are scored fairly on plan & service risk)
-    onboarding_base_pipe = Pipeline(
+def _fit_calibrated_pipeline(
+    model_name: str,
+    numeric_cols: list[str],
+    categorical_cols: list[str],
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    scale_pos_weight: float,
+    cv: StratifiedKFold | int,
+) -> CalibratedClassifierCV:
+    """Wrap a preprocessing + classifier pipeline in sigmoid probability calibration."""
+    base_pipe = Pipeline(
         steps=[
             (
                 "preprocessor",
-                build_preprocessor(
-                    numeric_cols=STRUCTURAL_NUMERIC_FEATURES,
-                    categorical_cols=CATEGORICAL_FEATURES,
-                ),
+                build_preprocessor(numeric_cols=numeric_cols, categorical_cols=categorical_cols),
             ),
-            ("classifier", get_candidate_models(scale_pos_weight)[best_name]),
+            ("classifier", get_candidate_models(scale_pos_weight)[model_name]),
         ]
     )
-    onboarding_calibrated = CalibratedClassifierCV(
-        estimator=onboarding_base_pipe, method="sigmoid", cv=cv
-    )
-    onboarding_calibrated.fit(X_train[STRUCTURAL_FEATURE_COLUMNS], y_train)
-    onboarding_test_probs = onboarding_calibrated.predict_proba(X_test[STRUCTURAL_FEATURE_COLUMNS])[:, 1]
-    onboarding_test_metrics = evaluate_binary_metrics(y_test.to_numpy(), onboarding_test_probs, threshold=0.5)
+    calibrated = CalibratedClassifierCV(estimator=base_pipe, method="sigmoid", cv=cv)
+    calibrated.fit(X_train, y_train)
+    return calibrated
 
-    # Permutation importance on raw test columns using calibrated mature pipeline
+
+def _compute_permutation_importances(
+    estimator: CalibratedClassifierCV,
+    X_test: pd.DataFrame,
+    y_test: pd.Series,
+) -> pd.DataFrame:
+    """Compute test-set permutation importance grouped by raw input feature."""
     perm = permutation_importance(
-        calibrated_best,
+        estimator,
         X_test,
         y_test,
         scoring="roc_auc",
@@ -487,7 +424,7 @@ def train_and_evaluate(save_artifacts: bool = True) -> dict[str, Any]:
         random_state=RANDOM_STATE,
         n_jobs=-1,
     )
-    perm_df = (
+    return (
         pd.DataFrame(
             {
                 "feature": FEATURE_COLUMNS,
@@ -498,6 +435,84 @@ def train_and_evaluate(save_artifacts: bool = True) -> dict[str, Any]:
         .sort_values("importance_mean", ascending=False)
         .reset_index(drop=True)
     )
+
+
+def train_and_evaluate(save_artifacts: bool = True) -> dict[str, Any]:
+    """Run leak-free CV benchmarking, probability calibration, onboarding model, and save artifacts."""
+    df, _ = load_and_clean(save_outputs=save_artifacts)
+    mature = df[df["Customer_Status"].isin(["Stayed", "Churned"])].copy()
+    mature["Churn"] = (mature["Customer_Status"] == "Churned").astype(int)
+
+    X = mature[FEATURE_COLUMNS].copy()
+    y = mature["Churn"].copy()
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=RANDOM_STATE, stratify=y
+    )
+
+    neg_count = int((y_train == 0).sum())
+    pos_count = int((y_train == 1).sum())
+    scale_pos_weight = neg_count / max(1, pos_count)
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+
+    cv_df, test_probs_by_model, test_metrics_by_model = _benchmark_candidate_models(
+        X_train, y_train, X_test, y_test, scale_pos_weight, cv
+    )
+    best_name = str(cv_df.loc[0, "model"])
+
+    # Calibrate probabilities to true base churn risk (~28.8%) via 5-fold sigmoid CV
+    calibrated_best = _fit_calibrated_pipeline(
+        best_name, NUMERIC_FEATURES, CATEGORICAL_FEATURES, X_train, y_train, scale_pos_weight, cv
+    )
+    oof_calibrator = CalibratedClassifierCV(
+        estimator=Pipeline(
+            steps=[
+                ("preprocessor", build_preprocessor()),
+                ("classifier", get_candidate_models(scale_pos_weight)[best_name]),
+            ]
+        ),
+        method="sigmoid",
+        cv=3,
+    )
+    calibrated_oof_probs = cross_val_predict(
+        oof_calibrator, X_train, y_train, cv=cv, method="predict_proba", n_jobs=-1
+    )[:, 1]
+
+    optimal_threshold, roi_curve = find_optimal_roi_threshold(
+        y_train.to_numpy(), calibrated_oof_probs, X_train["Monthly_Charge_Clean"].to_numpy()
+    )
+
+    calibrated_test_probs = calibrated_best.predict_proba(X_test)[:, 1]
+    calibrated_train_probs = calibrated_best.predict_proba(X_train)[:, 1]
+    train_acc_default = round(float(accuracy_score(y_train, (calibrated_train_probs >= 0.5).astype(int))), 4)
+
+    test_metrics_default = evaluate_binary_metrics(y_test.to_numpy(), calibrated_test_probs, threshold=0.5)
+    test_metrics_roi_thr = evaluate_binary_metrics(y_test.to_numpy(), calibrated_test_probs, threshold=optimal_threshold)
+
+    test_charges = X_test["Monthly_Charge_Clean"].to_numpy()
+    expected_test_net_value_default = round(
+        compute_net_retention_value(y_test.to_numpy(), calibrated_test_probs, test_charges, 0.5), 2
+    )
+    expected_test_net_value_roi = round(
+        compute_net_retention_value(y_test.to_numpy(), calibrated_test_probs, test_charges, optimal_threshold), 2
+    )
+    sensitivity_matrix = compute_roi_sensitivity_matrix(
+        y_test.to_numpy(), calibrated_test_probs, test_charges, optimal_threshold
+    )
+
+    # Companion structural model excludes cumulative billing totals for fair 'Joined' scoring
+    onboarding_calibrated = _fit_calibrated_pipeline(
+        best_name,
+        STRUCTURAL_NUMERIC_FEATURES,
+        CATEGORICAL_FEATURES,
+        X_train[STRUCTURAL_FEATURE_COLUMNS],
+        y_train,
+        scale_pos_weight,
+        cv,
+    )
+    onboarding_test_probs = onboarding_calibrated.predict_proba(X_test[STRUCTURAL_FEATURE_COLUMNS])[:, 1]
+    onboarding_test_metrics = evaluate_binary_metrics(y_test.to_numpy(), onboarding_test_probs, threshold=0.5)
+    perm_df = _compute_permutation_importances(calibrated_best, X_test, y_test)
 
     report = {
         "dataset_split": {
@@ -570,8 +585,8 @@ def main() -> None:
     print(json.dumps(report["selected_model"], indent=2))
     print("\nOnboarding Structural Model (No Cumulative Billing):")
     print(json.dumps(report["onboarding_structural_model"], indent=2))
-    print(f"\nSaved dual-cohort pipeline bundle to: {MODEL_PIPELINE_PATH}")
-    print(f"Saved metrics to: {MODEL_METRICS_PATH}")
+    print(f"\nSaved dual-cohort pipeline bundle to: {display_path(MODEL_PIPELINE_PATH)}")
+    print(f"Saved metrics to: {display_path(MODEL_METRICS_PATH)}")
 
 
 if __name__ == "__main__":
